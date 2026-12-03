@@ -18,8 +18,28 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Configure CMake
-        run: cmake -S RestoRaider -B build -A x64
+      
+      - name: Locate CMakeLists.txt
+        shell: pwsh
+        run: |
+          $cmakeFile = Get-ChildItem -Path . -Filter "CMakeLists.txt" -Recurse -File |
+            Where-Object { $_.FullName -notmatch '\\build\\' } |
+            Select-Object -First 1
+
+          if (!$cmakeFile) {
+            Write-Host "Repository contents:"
+            Get-ChildItem -Force
+            throw "CMakeLists.txt repository icinde bulunamadi!"
+          }
+
+          $sourceDir = $cmakeFile.Directory.FullName
+          Write-Host "CMake source directory: $sourceDir"
+
+          cmake -S "$sourceDir" -B build -A x64
+
+      - name: Build Release
+        run: cmake --build build --config Release --parallel
+
 
       - name: Build Release
         run: cmake --build build --config Release --parallel
