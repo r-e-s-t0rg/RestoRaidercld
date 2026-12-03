@@ -1,22 +1,23 @@
-  name: Build RestoRaider
 
-on:
+
+
+    
+  
+name: Build RestoRaider
+
+# Quote "on" for YAML 1.1-compatible editors/validators.
+"on":
   push:
-    branches:
-      - "**"
   pull_request:
   workflow_dispatch:
 
-permissions:
-  contents: read
-
 jobs:
-  build:
+  build-windows:
     name: Build Windows x64
     runs-on: windows-latest
 
     steps:
-      - name: Checkout repository
+      - name: Checkout source
         uses: actions/checkout@v4
 
       - name: Configure CMake
@@ -28,18 +29,20 @@ jobs:
       - name: Run tests
         run: ctest --test-dir build -C Release --output-on-failure
 
-      - name: Prepare release files
+      - name: Collect executable
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
+          if (!(Test-Path "build/Release/RestoRaider.exe")) {
+            throw "RestoRaider.exe was not produced by the CMake build."
+          }
           Copy-Item "build/Release/RestoRaider.exe" "dist/RestoRaider.exe"
           Copy-Item "README.md" "dist/README.md"
           if (Test-Path "docs") {
-            New-Item -ItemType Directory -Force -Path "dist/docs" | Out-Null
-            Copy-Item "docs/*.md" "dist/docs/" -ErrorAction SilentlyContinue
+            Copy-Item "docs" "dist/docs" -Recurse
           }
 
-      - name: Upload Windows executable
+      - name: Upload EXE artifact
         uses: actions/upload-artifact@v4
         with:
           name: RestoRaider-win-x64
