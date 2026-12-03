@@ -6,6 +6,9 @@ enable_testing()
 
 # Core tests build and run on any OS.
 add_executable(test_core tests/test_core.cpp)
+if(MSVC)
+    target_link_options(RestoRaider PRIVATE "/MANIFEST:NO")
+endif()
 add_test(NAME core COMMAND test_core)
 
 if(WIN32)
