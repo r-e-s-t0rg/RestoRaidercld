@@ -1,15 +1,13 @@
 
-
-
-    
-  
 name: Build RestoRaider
 
-# Quote "on" for YAML 1.1-compatible editors/validators.
 "on":
   push:
   pull_request:
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build-windows:
@@ -17,11 +15,11 @@ jobs:
     runs-on: windows-latest
 
     steps:
-      - name: Checkout source
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Configure CMake
-        run: cmake -S . -B build -A x64
+        run: cmake -S RestoRaider -B build -A x64
 
       - name: Build Release
         run: cmake --build build --config Release --parallel
@@ -29,24 +27,25 @@ jobs:
       - name: Run tests
         run: ctest --test-dir build -C Release --output-on-failure
 
-      - name: Collect executable
+      - name: Find and collect EXE
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
-          if (!(Test-Path "build/Release/RestoRaider.exe")) {
-            throw "RestoRaider.exe was not produced by the CMake build."
-          }
-          Copy-Item "build/Release/RestoRaider.exe" "dist/RestoRaider.exe"
-          Copy-Item "README.md" "dist/README.md"
-          if (Test-Path "docs") {
-            Copy-Item "docs" "dist/docs" -Recurse
+
+          $exe = Get-ChildItem -Path build -Filter "RestoRaider.exe" -Recurse -File |
+            Select-Object -First 1
+
+          if (!$exe) {
+            throw "RestoRaider.exe bulunamadi!"
           }
 
-      - name: Upload EXE artifact
+          Copy-Item $exe.FullName "dist/RestoRaider.exe"
+          Copy-Item "RestoRaider/README.md" "dist/" -ErrorAction SilentlyContinue
+
+      - name: Upload EXE
         uses: actions/upload-artifact@v4
         with:
           name: RestoRaider-win-x64
           path: dist/
           if-no-files-found: error
           retention-days: 14
-
